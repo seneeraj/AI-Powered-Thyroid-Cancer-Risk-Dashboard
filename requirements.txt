@@ -1,10 +1,10 @@
 pandas
-numpy==1.23.5
+numpy
 scikit-learn
 xgboost
 streamlit
 joblib
-shap==0.41.0
+shap
 imblearn
 plotly
 matplotlib
