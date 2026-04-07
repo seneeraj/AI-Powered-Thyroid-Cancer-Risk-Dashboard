@@ -1,11 +1,27 @@
 import streamlit as st
 import pandas as pd
+import numpy as np
 import plotly.express as px
 import matplotlib.pyplot as plt
-import shap
+import joblib
 
-from src.predict import predict
-from src.explain import get_shap_values
+# -----------------------------
+# SAFE SHAP IMPORT (OPTIONAL)
+# -----------------------------
+try:
+    import shap
+    SHAP_AVAILABLE = True
+except Exception:
+    SHAP_AVAILABLE = False
+
+# -----------------------------
+# LOAD MODEL (SAFE)
+# -----------------------------
+@st.cache_resource
+def load_model():
+    return joblib.load("models/model.pkl")
+
+model = load_model()
 
 # -----------------------------
 # PAGE CONFIG
@@ -62,7 +78,8 @@ with col1:
     st.subheader("🔍 Prediction Result")
 
     if st.button("🚀 Predict Cancer Risk"):
-        data = [
+
+        data = np.array([[
             age, gender,
             tsh, t3, t4,
             nodule,
@@ -72,19 +89,20 @@ with col1:
             obesity,
             diabetes,
             iodine
-        ]
+        ]])
 
-        pred, prob = predict(data)
-        risk_prob = prob[0][1]
+        # Prediction
+        pred = model.predict(data)[0]
+        prob = model.predict_proba(data)[0][1]
 
-        if pred[0] == 1:
-            st.error(f"⚠️ High Cancer Risk\nProbability: {risk_prob:.2f}")
+        if pred == 1:
+            st.error(f"⚠️ High Cancer Risk\nProbability: {prob:.2f}")
         else:
-            st.success(f"✅ Low Cancer Risk\nProbability: {1 - risk_prob:.2f}")
+            st.success(f"✅ Low Cancer Risk\nProbability: {1 - prob:.2f}")
 
-        # Risk Distribution Chart
+        # Risk Chart
         fig = px.pie(
-            values=[risk_prob, 1 - risk_prob],
+            values=[prob, 1 - prob],
             names=["Malignant", "Benign"],
             title="Risk Distribution"
         )
@@ -94,7 +112,7 @@ with col1:
 # EXPLAINABILITY SECTION
 # -----------------------------
 with col2:
-    st.subheader("🧠 Model Explainability (SHAP)")
+    st.subheader("🧠 Model Explainability")
 
     input_df = pd.DataFrame([[
         age, gender,
@@ -118,13 +136,14 @@ with col2:
         'Iodine_Deficiency'
     ])
 
-    try:
-        shap_values = get_shap_values(input_df)
+    # -----------------------------
+    # SHAP (SAFE EXECUTION)
+    # -----------------------------
+    if SHAP_AVAILABLE:
+        try:
+            explainer = shap.TreeExplainer(model)
+            shap_values = explainer.shap_values(input_df)
 
-        if shap_values is not None:
-            st.success("✅ SHAP Explanation Loaded")
-
-            # Waterfall plot (best for single prediction)
             fig, ax = plt.subplots()
 
             shap.plots.waterfall(
@@ -139,37 +158,34 @@ with col2:
 
             st.pyplot(fig)
 
-        else:
-            st.warning("⚠️ SHAP not available due to compatibility issue.")
-
-    except Exception as e:
-        st.error(f"SHAP Error: {e}")
+        except Exception:
+            st.warning("⚠️ SHAP not supported in this environment.")
+    else:
+        st.info("ℹ️ SHAP not installed. Showing feature importance instead.")
 
 # -----------------------------
-# FEATURE INSIGHTS
+# FEATURE IMPORTANCE (ALWAYS WORKS)
 # -----------------------------
-st.subheader("📊 Feature Insights")
+st.subheader("📊 Feature Importance")
 
-feature_data = pd.DataFrame({
-    'Feature': [
-        'TSH', 'T3', 'T4',
-        'Nodule Size', 'Radiation',
-        'Family History', 'Smoking',
-        'Obesity', 'Diabetes', 'Iodine Deficiency'
-    ],
-    'Value': [
-        tsh, t3, t4,
-        nodule, radiation,
-        family, smoking,
-        obesity, diabetes, iodine
-    ]
+importance = model.feature_importances_
+
+feature_names = [
+    'Age', 'Gender', 'TSH', 'T3', 'T4',
+    'Nodule', 'Radiation', 'Family',
+    'Smoking', 'Obesity', 'Diabetes', 'Iodine'
+]
+
+imp_df = pd.DataFrame({
+    'Feature': feature_names,
+    'Importance': importance
 })
 
 fig_bar = px.bar(
-    feature_data,
+    imp_df,
     x='Feature',
-    y='Value',
-    title="Patient Clinical Features"
+    y='Importance',
+    title="Model Feature Importance"
 )
 
 st.plotly_chart(fig_bar, use_container_width=True)
@@ -178,4 +194,4 @@ st.plotly_chart(fig_bar, use_container_width=True)
 # FOOTER
 # -----------------------------
 st.markdown("---")
-st.markdown("⚡ Built with AI for Early Cancer Detection | Streamlit + XGBoost + SHAP")
+st.markdown("⚡ Built with AI for Early Cancer Detection | Streamlit + XGBoost")
