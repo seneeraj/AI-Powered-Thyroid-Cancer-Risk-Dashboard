@@ -1,0 +1,102 @@
+Test Cases:
+Test Case 1 (Low Risk Scenario)
+
+Age: 25  
+Gender: Male  
+TSH: 1.5  
+T3: 1.2  
+T4: 7.5  
+Nodule Size: 1.0  
+Radiation: No  
+Family History: No  
+Smoking: No  
+Obesity: No  
+Diabetes: No  
+Iodine Deficiency: No  
+
+
+✅ Expected:
+Shows: ✅ Low Risk
+Probability < 0.5
+
+
+Test Case 2 (High Risk Scenario)
+Age: 55  
+Gender: Female  
+TSH: 4.5  
+T3: 2.5  
+T4: 12  
+Nodule Size: 5.0  
+Radiation: Yes  
+Family History: Yes  
+Smoking: Yes  
+Obesity: Yes  
+Diabetes: Yes  
+Iodine Deficiency: Yes  
+
+✅ Expected:
+Shows: ⚠️ High Risk
+Probability > 0.5
+
+
+
+Model Consistency Test
+Goal: Ensure predictions are stable
+
+Test:
+Click Predict multiple times with same input
+✅ Expected:
+Same result every time
+No random changes
+
+
+SHAP Explainability Test
+🎯 Goal: Ensure explanation works
+Test:
+Click Predict
+✅ Expected:
+SHAP chart appears (waterfall plot)
+OR
+Warning message (no crash)
+
+
+
+Edge Case Testing
+Case A: Extreme Values:
+
+Age: 100  
+TSH: 10  
+T3: 5  
+T4: 20  
+Nodule: 10  
+
+Expected:
+App should NOT crash
+Prediction still works
+
+
+Case B: Minimum Values
+Age: 10  
+TSH: 0  
+T3: 0  
+T4: 0  
+Nodule: 0  
+
+
+Performance Test
+Goal: Speed
+Test:
+Click Predict
+✅ Expected:
+Response within 1–2 seconds
+
+Error Handling Test
+Goal: App stability
+Test:
+Break something intentionally (e.g. remove model file)
+✅ Expected:
+Proper error message
+App doesn’t fully crash
+
+
+

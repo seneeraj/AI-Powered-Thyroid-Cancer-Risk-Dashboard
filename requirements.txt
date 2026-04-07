@@ -1,0 +1,10 @@
+pandas
+numpy==1.23.5
+scikit-learn
+xgboost
+streamlit
+joblib
+shap==0.41.0
+imblearn
+plotly
+matplotlib
